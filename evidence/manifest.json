@@ -1,0 +1,69 @@
+{
+  "device": "Telekom Speedport W 724V Typ A",
+  "firmware": "05011603.05.028",
+  "ssid": "WLAN-8YUCCZ",
+  "bssid": "58:2a:f7:da:51:83",
+  "channel": 1,
+  "observed_on": "2026-12-04",
+  "time_zone": "Europe/Berlin",
+  "known_test_psk": "9647904684063022",
+  "captures": [
+    {
+      "kind": "calibration",
+      "path": "captures/calibration-state-2795.bin",
+      "bytes": 2795,
+      "sha256": "c77fc751a04c040869b21278b522195d092663264d74113c9ab83614b5e023b5",
+      "captured_at": "2026-12-04T20:13:49Z",
+      "description": "Two WPS fragment payloads concatenated in receive order (1398 and 1397 bytes)."
+    },
+    {
+      "kind": "context",
+      "path": "captures/wps-context-0044d158-512.bin",
+      "bytes": 512,
+      "sha256": "71e2f9b449b3692b412fece3c7b1e14e94082a3e3ed8b2a5f06d6866acf77291",
+      "captured_at": "2026-12-04T20:23:09Z",
+      "read_address": "0x0044d158",
+      "description": "Raw 512-byte WPS context read; contains a WPA2-PSK label and the test network PSK."
+    },
+    {
+      "kind": "pcap_no_start",
+      "format": "pcap",
+      "path": "captures/w724-wps-no-start-20261204.pcap",
+      "bytes": 48461,
+      "sha256": "59f6ffbe09ac151ed016e9b1ad6fb0c19f67cb359d62ce1d02a4cd8e435519fb",
+      "captured_at": "2026-12-04T20:38:50Z",
+      "last_frame_at": "2026-12-04T20:39:04Z",
+      "frames": 189,
+      "eapol_frames": 11,
+      "linktype": 105,
+      "capture_adapter": "wlan1 / MT7610U (ALFA AWUS036ACHM)",
+      "transmit_adapter": "wlan0 / MT7925AU (Netgear A9000)",
+      "description": "Genuine monitor-mode capture of a new WPS attempt. The router did not send WSC_START; this capture does not show a successful memory read."
+    },
+    {
+      "kind": "context_recap",
+      "path": "captures/wps-context-0044d158-recapture-512.bin",
+      "bytes": 512,
+      "sha256": "ea544a5891ed15328353d16daee9efdaa733b546ed2eb5ff99e3edb6262fd2f7",
+      "captured_at": "2026-12-04T20:42:24Z",
+      "read_address": "0x0044d158",
+      "description": "Second live 512-byte WPS context read after a router reboot. The complete payload appears in one frame of the linked PCAP."
+    },
+    {
+      "kind": "pcap_live_read",
+      "format": "pcap",
+      "path": "captures/w724-wps-live-read-20261204.pcap",
+      "bytes": 20358,
+      "sha256": "5098cf1f7b6de4c68355c6eb09ca5231c92c10010b0782ee2b0fc863c1278a62",
+      "captured_at": "2026-12-04T20:42:21Z",
+      "last_frame_at": "2026-12-04T20:42:26Z",
+      "frames": 86,
+      "eapol_frames": 10,
+      "linktype": 105,
+      "capture_adapter": "wlan1 / MT7610U (ALFA AWUS036ACHM)",
+      "transmit_adapter": "wlan0 / MT7925AU (Netgear A9000)",
+      "contains_capture": "context_recap",
+      "description": "Genuine monitor-mode capture of a successful 512-byte WPS memory read. One received 802.11 frame contains the exact linked raw payload."
+    }
+  ]
+}
