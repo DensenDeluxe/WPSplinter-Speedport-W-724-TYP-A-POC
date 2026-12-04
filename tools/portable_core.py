@@ -18,10 +18,12 @@ def application_dir() -> Path:
 
 
 def recover_psk(payload: bytes) -> str:
-    """Extract the current passphrase from this firmware's verified WPS context layout."""
+    """Extract a unique, well-formed W 724V WPA2-PSK context record."""
     marker = payload.find(b"WPA2-PSK")
-    if marker != 452 or len(payload) < 482:
+    if marker < 0:
         raise ValueError("The W 724V WPA2-PSK context was not found")
+    if payload.find(b"WPA2-PSK", marker + 1) >= 0:
+        raise ValueError("The memory read contains multiple WPA2-PSK context records")
     field = payload[marker + 21:marker + 21 + 64]
     terminator = field.find(b"\x00")
     if terminator < 0 and len(field) < 64:

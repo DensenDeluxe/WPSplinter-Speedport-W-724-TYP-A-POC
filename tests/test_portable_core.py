@@ -34,6 +34,17 @@ def test_recovers_changed_mixed_character_key():
     assert recover_psk(_context_with_key(b"New! PSK_2026#abc")) == "New! PSK_2026#abc"
 
 
+def test_recovers_shifted_single_context_record():
+    payload = b"\x00" * 24 + _context_with_key(b"Shifted-Key#2026")
+    assert recover_psk(payload) == "Shifted-Key#2026"
+
+
+def test_rejects_ambiguous_context_records():
+    payload = _context_with_key(b"First-Key#2026")
+    with pytest.raises(ValueError, match="multiple"):
+        recover_psk(payload + payload)
+
+
 def test_recovers_maximum_length_passphrase():
     key = b"A" * 63
     assert recover_psk(_context_with_key(key)) == key.decode("ascii")

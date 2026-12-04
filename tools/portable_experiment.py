@@ -18,7 +18,7 @@ from rich.text import Text
 from wifit3.device.manager import wlan_ifaces
 
 import capture_live_pcap
-from capture_live_pcap import select_pair
+from capture_live_pcap import open_pair
 from portable_core import application_dir, finalize_capture
 
 
@@ -53,6 +53,9 @@ async def execute(args: argparse.Namespace, console=None) -> int:
         wait=args.wait, pre_roll=args.pre_roll, post_roll=args.post_roll,
         out=pcap, raw_out=raw,
     )
+    if console is not None:
+        capture_args.pair_callback = lambda tx, rx: console.print(
+            f"[cyan]Adapters:[/] {tx.name} WPS / {rx.name} capture")
     try:
         if console is None:
             status = await capture_live_pcap.run(capture_args)
@@ -67,7 +70,10 @@ async def execute(args: argparse.Namespace, console=None) -> int:
                 (run_dir / "session.log").write_text(session_log.getvalue(), encoding="utf-8")
         if status != 0:
             report["status"] = "capture_failed"
-            message = "No verified memory response; psk.txt was not updated."
+            reply = getattr(capture_args, "probe_reply", "no probe result")
+            message = f"No verified memory response ({reply}); psk.txt was not updated."
+            if reply == "no WSC_START":
+                message += " Restart the router before retrying."
             console.print(f"[bold red]{message}[/]") if console else print(message)
             return 1
         if console is None:
@@ -103,11 +109,27 @@ async def execute(args: argparse.Namespace, console=None) -> int:
             console.print(f"[yellow]Run details:[/] {run_dir}")
         return 1
     finally:
+        if hasattr(capture_args, "selected_transmit_card"):
+            report["selected_transmit_card"] = capture_args.selected_transmit_card
+            report["selected_capture_card"] = capture_args.selected_capture_card
+        if hasattr(capture_args, "probe_reply"):
+            report["probe_reply"] = capture_args.probe_reply
+            report["probe_associated"] = capture_args.probe_associated
         report["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
         report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
 
 
-def self_test() -> int:
+async def _check_pair(cards, channel: int) -> None:
+    transmitter, monitor = await open_pair(cards, "auto", "auto", channel=channel)
+    try:
+        print(f"Accessible pair on channel {channel}: "
+              f"{transmitter.name} TX, {monitor.name} capture")
+    finally:
+        await transmitter.close()
+        await monitor.close()
+
+
+def self_test(channel: int) -> int:
     cards = wlan_ifaces()
     print(f"wifit3 {wifit3.__version__} (build: {WIFIT3_BUILD_COMMIT[:8]})")
     print("Supported USB Wi-Fi adapters:")
@@ -115,11 +137,10 @@ def self_test() -> int:
         support = card.driver.FAKE_MAC.value
         print(f"  {card.name}: {card.description} [active monitor: {support}]")
     try:
-        transmitter, monitor = select_pair(cards, "auto", "auto", channel=1)
-    except ValueError as exc:
-        print(f"No automatic WPS/PCAP pair: {exc}")
+        asyncio.run(_check_pair(cards, channel))
+    except Exception as exc:
+        print(f"No accessible WPS/PCAP pair: {exc}")
         return 1
-    print(f"Automatic pair on channel 1: {transmitter.name} TX, {monitor.name} capture")
     return 0
 
 
@@ -175,7 +196,7 @@ def main() -> int:
         parser.error("--length must be between 537 and 1398 to fit a full passphrase")
     try:
         if args.self_test:
-            return self_test()
+            return self_test(args.channel)
         if args.recover_run:
             return recover_existing_run(args.recover_run, args.bssid)
         if args.no_menu:

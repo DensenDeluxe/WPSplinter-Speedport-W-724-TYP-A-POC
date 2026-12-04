@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import io
+import asyncio
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 from rich.console import Console
 
@@ -42,3 +44,37 @@ def test_menu_does_not_confirm_a_different_bssid(monkeypatch):
     assert interactive_menu.choose_network(
         console, [other, target], "58:2a:f7:da:51:83") is None
     assert not called
+
+
+def test_scan_uses_second_adapter_when_first_cannot_open(monkeypatch):
+    events = []
+
+    def card(name, denied):
+        item = SimpleNamespace(
+            name=name,
+            driver=SimpleNamespace(SUPPORTED_CHANNELS=(1,)),
+        )
+
+        async def connect():
+            events.append((name, "connect"))
+            if denied:
+                raise PermissionError("USB access denied")
+            return True
+
+        async def set_channel(_channel):
+            events.append((name, "channel"))
+
+        async def close():
+            events.append((name, "close"))
+
+        item.connect = connect
+        item.set_channel = set_channel
+        item.close = close
+        item.register_rx_callback = lambda _callback: None
+        item.unregister_rx_callback = lambda _callback: None
+        return item
+
+    monkeypatch.setattr(interactive_menu, "wlan_ifaces", lambda: [
+        card("wlan0", True), card("wlan1", False)])
+    assert asyncio.run(interactive_menu.scan_networks(dwell=0, rounds=1)) == []
+    assert ("wlan1", "channel") in events

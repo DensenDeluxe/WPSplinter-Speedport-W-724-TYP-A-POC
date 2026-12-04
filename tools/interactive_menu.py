@@ -28,27 +28,38 @@ class Network:
 
 async def scan_networks(*, dwell: float = 0.35, rounds: int = 2) -> list[Network]:
     cards = wlan_ifaces()
-    scanner = next((card for card in cards if any(
-        channel in card.driver.SUPPORTED_CHANNELS for channel in range(1, 14))), None)
-    if scanner is None:
+    scanners = [card for card in cards if any(
+        channel in card.driver.SUPPORTED_CHANNELS for channel in range(1, 14))]
+    if not scanners:
         raise RuntimeError("No supported 2.4 GHz USB adapter is connected")
-    channels = [ch for ch in range(1, 14) if ch in scanner.driver.SUPPORTED_CHANNELS]
     seen: dict[str, tuple] = {}
 
     def received(pkt) -> None:
         handle(pkt, seen, None, emit=lambda _line: None)
 
-    if not await scanner.connect():
-        raise RuntimeError(f"Could not connect scanner {scanner.name}")
-    scanner.register_rx_callback(received)
-    try:
-        for _ in range(rounds):
-            for channel in channels:
-                await scanner.set_channel(channel)
-                await asyncio.sleep(dwell)
-    finally:
-        scanner.unregister_rx_callback(received)
-        await scanner.close()
+    failures = []
+    for scanner in scanners:
+        channels = [ch for ch in range(1, 14) if ch in scanner.driver.SUPPORTED_CHANNELS]
+        registered = False
+        try:
+            if not await scanner.connect():
+                raise RuntimeError("connect returned False")
+            scanner.register_rx_callback(received)
+            registered = True
+            for _ in range(rounds):
+                for channel in channels:
+                    if await scanner.set_channel(channel) is False:
+                        raise RuntimeError(f"cannot tune channel {channel}")
+                    await asyncio.sleep(dwell)
+            break
+        except Exception as exc:
+            failures.append(f"{scanner.name}: {exc}")
+        finally:
+            if registered:
+                scanner.unregister_rx_callback(received)
+            await scanner.close()
+    else:
+        raise RuntimeError("No accessible 2.4 GHz scanner: " + "; ".join(failures))
 
     networks = []
     for raw_bssid, (ssid, channel, security, wps, rssi) in seen.items():
