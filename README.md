@@ -4,6 +4,8 @@ This repository records a live WPSplinter memory disclosure on an owner-controll
 
 **Observed outcome:** WPS fragment responses, a calibration memory leak, and recovery of this router's WPA2-PSK. The evidence does not establish code execution or a CVE assignment. The companion Speedport W 723V Typ A was offline and is outside this test.
 
+Standalone Windows exe: https://drive.google.com/file/d/1s6-ifgSN8EcdJ0pqwhFF55yvMi3aIWZd/view?usp=drive_link
+
 ## Repository contents
 
 | Path | Purpose |
