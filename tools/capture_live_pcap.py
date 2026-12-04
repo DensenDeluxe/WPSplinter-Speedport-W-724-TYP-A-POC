@@ -25,16 +25,58 @@ def select_card(cards, name: str):
     return matches[0]
 
 
+def _supports_channel(card, channel: int) -> bool:
+    return channel in getattr(card.driver, "SUPPORTED_CHANNELS", ())
+
+
+def _can_transmit_wps(card) -> bool:
+    mode = getattr(getattr(card.driver, "FAKE_MAC", None), "value", "")
+    return mode in {"spoofable", "fixed_mac"}
+
+
+def select_pair(cards, transmit_card: str, capture_card: str, *, channel: int):
+    if transmit_card == "auto":
+        eligible = [card for card in cards if _supports_channel(card, channel)
+                    and _can_transmit_wps(card)]
+        if not eligible:
+            raise ValueError("No adapter supports active monitor and the target channel")
+        transmitter = eligible[0]
+    else:
+        transmitter = select_card(cards, transmit_card)
+        if not _can_transmit_wps(transmitter):
+            raise ValueError(f"{transmitter.name} does not support active monitor for WPS")
+        if not _supports_channel(transmitter, channel):
+            raise ValueError(f"{transmitter.name} does not support channel {channel}")
+
+    if capture_card == "auto":
+        monitors = [card for card in cards if card.instance_key != transmitter.instance_key
+                    and _supports_channel(card, channel)]
+        if not monitors:
+            raise ValueError("A second adapter on the target channel is required for the PCAP")
+        monitor = monitors[0]
+    else:
+        monitor = select_card(cards, capture_card)
+        if not _supports_channel(monitor, channel):
+            raise ValueError(f"{monitor.name} does not support channel {channel}")
+    if monitor.instance_key == transmitter.instance_key:
+        raise ValueError("Capture and transmit cards must be different physical adapters")
+    return transmitter, monitor
+
+
+async def tune_monitor(monitor, channel: int) -> None:
+    # Older wifit3 returns bool; newer versions return None and raise on failure.
+    if await monitor.set_channel(channel) is False:
+        raise RuntimeError(f"Could not tune capture card {monitor.name} to channel {channel}")
+
+
 async def run(args: argparse.Namespace) -> int:
     if args.out.exists():
         raise FileExistsError(f"Refusing to overwrite an existing capture: {args.out}")
     if args.raw_out and args.raw_out.exists():
         raise FileExistsError(f"Refusing to overwrite an existing memory read: {args.raw_out}")
     cards = wlan_ifaces()
-    monitor = select_card(cards, args.capture_card)
-    transmitter = select_card(cards, args.transmit_card)
-    if monitor.instance_key == transmitter.instance_key:
-        raise ValueError("Capture and transmit cards must be different physical adapters")
+    transmitter, monitor = select_pair(
+        cards, args.transmit_card, args.capture_card, channel=args.channel)
 
     records: list[tuple[bytes, float]] = []
     counts: Counter[str] = Counter()
@@ -48,8 +90,7 @@ async def run(args: argparse.Namespace) -> int:
     if not await monitor.connect():
         raise RuntimeError(f"Could not connect capture card {monitor.name}")
     try:
-        if not await monitor.set_channel(args.channel):
-            raise RuntimeError(f"Could not tune capture card to channel {args.channel}")
+        await tune_monitor(monitor, args.channel)
         monitor.register_rx_callback(received)
         try:
             print(f"Capturing {bssid} on {monitor.name}, channel {args.channel}", flush=True)
@@ -96,8 +137,8 @@ def main() -> int:
     parser.add_argument("bssid")
     parser.add_argument("--ssid", required=True)
     parser.add_argument("--channel", type=int, required=True)
-    parser.add_argument("--capture-card", default="wlan1")
-    parser.add_argument("--transmit-card", default="wlan0")
+    parser.add_argument("--capture-card", default="auto")
+    parser.add_argument("--transmit-card", default="auto")
     parser.add_argument("--mode", choices=("cap", "leak"), default="cap")
     parser.add_argument("--address", type=lambda s: int(s, 0), default=0x44d158)
     parser.add_argument("--length", type=int, default=512)

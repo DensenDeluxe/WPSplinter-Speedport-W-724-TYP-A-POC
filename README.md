@@ -4,7 +4,7 @@ This repository records a live WPSplinter memory disclosure on an owner-controll
 
 **Observed outcome:** WPS fragment responses, a calibration memory leak, and recovery of this router's WPA2-PSK. The evidence does not establish code execution or a CVE assignment. The companion Speedport W 723V Typ A was offline and is outside this test.
 
-Standalone Windows exe: https://drive.google.com/file/d/1s6-ifgSN8EcdJ0pqwhFF55yvMi3aIWZd/view?usp=drive_link
+Previous standalone Windows executable (before the wifit3 update): https://drive.google.com/file/d/1s6-ifgSN8EcdJ0pqwhFF55yvMi3aIWZd/view?usp=drive_link
 
 ## Repository contents
 
@@ -20,7 +20,7 @@ Standalone Windows exe: https://drive.google.com/file/d/1s6-ifgSN8EcdJ0pqwhFF55y
 | `tools/verify_evidence.py` | Offline integrity and PSK verification using Python's standard library. |
 | `tools/read_memory.py` | Small CLI for a new one-shot WPS memory read. |
 | `tools/capture_live_pcap.py` | Record a new WPS session on a second USB adapter as libpcap linktype 105. |
-| `tools/portable_experiment.py`, `tools/portable_core.py` | One-click runner, live evidence verification, and `psk.txt` output. |
+| `tools/portable_experiment.py`, `tools/interactive_menu.py`, `tools/portable_core.py` | Interactive WLAN selection, live status display, evidence verification, and `psk.txt` output. |
 | `portable_w724.spec` | Reproducible PyInstaller one-file Windows build. |
 | `tests/test_portable_core.py` | Offline tests for changed passphrases, PCAP linkage, and output location. |
 | `tools/probe_*.py`, `tools/wifit3_wpsplinter.py` | Wi-Fi discovery, identity, capability, state, calibration, and carrier code. |
@@ -41,27 +41,30 @@ For each included PCAP, the same script also checks the libpcap header, all reco
 
 ## Portable one-click Windows executable
 
-`tools/portable_experiment.py` provides a one-click run for this exact router and firmware profile. The single-file build is `dist/WPSplinter-W724V.exe`. Double-click it after the router has started and its WLAN is visible. It uses `wlan0` for the WPS read and `wlan1` for the independent monitor capture. A successful run writes **only the newly recovered passphrase and a newline** to `psk.txt` in the same directory as the executable. It also writes `runs/<timestamp>/wps-session.pcap`, `wps-context.bin`, and `result.json` beside the executable. No previous or expected PSK is embedded in the program.
+`tools/portable_experiment.py` provides a one-click run for this exact router and firmware profile. Build it as the single-file `dist/WPSplinter-W724V.exe`. Double-click it after the router has started and its WLAN is visible. Its English menu scans nearby WLANs, lets you select one, and asks for confirmation before transmitting. The calibrated memory read is enabled only for the listed W 724V BSSID with advertised WPS. Animated terminal status indicators cover the scan, WPS exchange, and evidence check. On success, the recovered PSK is printed in the terminal and written with a final newline to `psk.txt` beside the executable. Each run also writes `runs/<timestamp>/wps-session.pcap`, `wps-context.bin`, `session.log`, and `result.json` beside the executable. No previous or expected PSK is embedded in the program.
 
-The executable bundles Python and the `wifit3` userspace code. Supported USB adapters still need their working Windows USB driver bindings. The parser accepts the router's UTF-8 or Windows-1252 passphrase bytes and writes UTF-8 text to `psk.txt`. A router whose WPS process stopped answering with `WSC_START` may need a restart before another run. If a run fails, an existing `psk.txt` is left untouched and the run's `result.json` records the failure.
+The executable bundles Python and [wifit3](https://github.com/derv82/wifit3) at commit `52203a56cd902ac1fe40a65af8168ebfe3a29be5` (the upstream `master` revision used for this build, newer than the v0.7.4 tag). It automatically selects a transmit adapter supporting active monitor mode and a *different* capture adapter that supports the target channel. It does not work with every wifit3-listed card: driver capabilities, the operating-system USB binding, and reliable RF transmit and receive still matter. The original live result was obtained with `wlan0` for transmission and `wlan1` for capture; other combinations have not been established by the published evidence. See [wifit3's hardware table](https://github.com/derv82/wifit3/blob/master/docs/SUPPORTED-HARDWARE.md). The parser accepts the router's UTF-8 or Windows-1252 passphrase bytes and writes UTF-8 text to `psk.txt`. A router whose WPS process stopped answering with `WSC_START` may need a restart before another run. If a run fails, an existing `psk.txt` is left untouched and the run's `result.json` records the failure.
 
-From a PowerShell terminal, `WPSplinter-W724V.exe --self-test` lists supported adapters without transmitting, and `--no-pause` skips the final Enter prompt. `--recover-run <runs/timestamp>` verifies and finishes a previously captured run without transmitting again; it preserves the original `result.json` and writes `recovery.json`. The target BSSID, SSID, channel, read address, and adapter names can be overridden with the corresponding `--help` options. The default 768-byte read covers the full passphrase field, including a 63-byte value.
+From a PowerShell terminal, `WPSplinter-W724V.exe --self-test` lists supported adapters and the automatic pair without transmitting. `--menu-preview` runs only the passive scan, selection, and confirmation. `--no-menu` skips selection for scripted use, and `--no-pause` skips the final Enter prompt. `--recover-run <runs/timestamp>` verifies and finishes a previously captured run without transmitting again; it preserves the original `result.json` and writes `recovery.json`. The target BSSID, SSID, channel, read address, and adapter names can be overridden with the corresponding `--help` options. The default 768-byte read covers the full passphrase field, including a 63-byte value.
 
-To build the executable on Windows with Python 3.11+, install this repository's sibling `wifit3` checkout and PyInstaller in the same environment, then run:
+To reproduce the executable on Windows with Python 3.11+, install the pinned wifit3 checkout and PyInstaller in the same environment, then run from this repository's root:
 
 ```powershell
-python -m pip install PyInstaller==6.21.0
-python -m PyInstaller --clean --noconfirm portable_w724.spec
-python -m pytest -q tests/test_portable_core.py
+git clone https://github.com/derv82/wifit3.git ..\wifit3
+git -C ..\wifit3 checkout 52203a56cd902ac1fe40a65af8168ebfe3a29be5
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ..\wifit3 PyInstaller==6.21.0 pytest
+.\.venv\Scripts\python.exe -m PyInstaller --clean --noconfirm portable_w724.spec
+.\.venv\Scripts\python.exe -m pytest -q tests
 ```
 
 ## Repeat the live probe
 
-These live tools import [wifit3](https://github.com/derv82/wifit3) rather than vendoring its GPL-2.0-only code. The run used commit `b982e6bae544857909b488f6bb7f586a6b9bcb95` on Windows with a supported USB adapter capable of active monitoring and injection. For a fresh checkout, run the following in PowerShell from this repository's root (skip `git clone` if the sibling `wifit3` directory already exists):
+These live tools import [wifit3](https://github.com/derv82/wifit3) rather than vendoring its GPL-2.0-only code. The original recorded experiment used commit `b982e6bae544857909b488f6bb7f586a6b9bcb95` on Windows. The updated portable build uses `52203a56cd902ac1fe40a65af8168ebfe3a29be5`. For a fresh checkout, run the following in PowerShell from this repository's root (skip `git clone` if the sibling `wifit3` directory already exists):
 
 ```powershell
 git clone https://github.com/derv82/wifit3.git ..\wifit3
-git -C ..\wifit3 checkout b982e6bae544857909b488f6bb7f586a6b9bcb95
+git -C ..\wifit3 checkout 52203a56cd902ac1fe40a65af8168ebfe3a29be5
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ..\wifit3
 ```

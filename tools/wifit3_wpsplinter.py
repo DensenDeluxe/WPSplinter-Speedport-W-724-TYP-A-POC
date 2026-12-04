@@ -28,11 +28,11 @@ import time
 from dataclasses import dataclass, field
 from typing import Optional
 
-from wifit3.campaigns.auth_assoc import Association, WlanTransport, build_client_leaving
 from wifit3.campaigns.probe.broadcom_wps import enter_wps, next_event
 from wifit3.dot11 import str_to_mac
 from wifit3.dot11.wsc import messages as M
 from wifit3.dot11.wsc.assoc_ie import WPS_REQ_ENROLLEE, wps_assoc_ie
+from wifit3_compat import Association, WlanTransport, association_ssid, build_client_leaving
 
 log = logging.getLogger("wpsplinter")
 
@@ -225,7 +225,7 @@ async def fire(iface, ap, mode: str = "cap", *, cmd: str = "ls;#",
     our_mac = str_to_mac(fake_mac)
 
     transport = WlanTransport(iface, bssid, our_mac)
-    assoc = Association(iface, ap.bssid.lower(), ap.ssid or "", ap.channel, our_mac=our_mac,
+    assoc = Association(iface, ap.bssid.lower(), association_ssid(ap), ap.channel, our_mac=our_mac,
                         assoc_trailer_ies=wps_assoc_ie(WPS_REQ_ENROLLEE, False))
     result = Result(mode=mode)
 

@@ -84,7 +84,7 @@ def security(body: bytes) -> str:
     return ",".join(dict.fromkeys(tags))
 
 
-def handle(pkt, seen: dict, wanted: str | None) -> None:
+def handle(pkt, seen: dict, wanted: str | None, emit=print) -> None:
     frame = pkt.raw
     if len(frame) < 36:
         return
@@ -120,8 +120,8 @@ def handle(pkt, seen: dict, wanted: str | None) -> None:
     sec = security(body)
     seen[key] = (ssid, ch, sec, wps, rssi)
     level = f"{rssi} dBm" if rssi is not None else "rssi ?"
-    print(f"  {':'.join(f'{b:02x}' for b in bssid)}  ch{ch:<3} {ssid!r:<24} "
-          f"{sec:<12} {level:<9} {wps}")
+    emit(f"  {':'.join(f'{b:02x}' for b in bssid)}  ch{ch:<3} {ssid!r:<24} "
+         f"{sec:<12} {level:<9} {wps}")
 
 
 async def run(args) -> int:

@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import inspect
 import logging
 
 from wifit3.campaigns.probe import probe_ap
 from wifit3.campaigns.probe.broadcom_wps import probe_wps_implementation
 from wifit3.device.manager import wlan_ifaces
 from wifit3.models import AccessPoint, IdKey
+from wifit3.wlan.array import WlanArray
 
 
 async def run(args) -> int:
@@ -43,12 +45,20 @@ async def run(args) -> int:
 
     ap = AccessPoint(bssid=args.bssid.lower(), ssid=args.ssid, channel=args.channel,
                      wps=True)
+    array = WlanArray()
+    array.attach(iface)
+
+    async def invoke(probe):
+        if len(inspect.signature(probe).parameters) >= 3:
+            return await probe(array, iface, ap)
+        return await probe(iface, ap)
+
     try:
         implementation = await asyncio.wait_for(
-            probe_wps_implementation(iface, ap), timeout=args.timeout)
+            invoke(probe_wps_implementation), timeout=args.timeout)
         print(f"[=] WPS implementation: {implementation.name}")
 
-        result = await asyncio.wait_for(probe_ap(iface, ap), timeout=args.timeout)
+        result = await asyncio.wait_for(invoke(probe_ap), timeout=args.timeout)
         print(f"[=] identity probe: ok={result.ok}  detail={result.detail or '-'}")
         if result.vendor or result.model:
             print(f"[=] probe result : vendor={result.vendor!r} model={result.model!r}")

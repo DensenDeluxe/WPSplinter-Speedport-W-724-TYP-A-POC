@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from probe_captures import sink  # noqa: E402
 from wifit3_wpsplinter import _u32, _wsc  # noqa: E402
 
-from wifit3.campaigns.auth_assoc import Association, WlanTransport, build_client_leaving  # noqa: E402
+from wifit3_compat import Association, WlanTransport, association_ssid, build_client_leaving  # noqa: E402
 from wifit3.campaigns.probe.broadcom_wps import enter_wps, next_event  # noqa: E402
 from wifit3.device.manager import wlan_ifaces  # noqa: E402
 from wifit3.dot11 import str_to_mac  # noqa: E402
@@ -139,7 +139,7 @@ async def run(args) -> int:
         return 1
     our_mac = str_to_mac(fake_mac)
     transport = WlanTransport(iface, bssid, our_mac)
-    assoc = Association(iface, ap.bssid, ap.ssid or "", ap.channel, our_mac=our_mac,
+    assoc = Association(iface, ap.bssid, association_ssid(ap), ap.channel, our_mac=our_mac,
                         assoc_trailer_ies=wps_assoc_ie(WPS_REQ_REGISTRAR, False),
                         auth_timeout=0.6, assoc_timeout=0.8)
     assoc.start()
