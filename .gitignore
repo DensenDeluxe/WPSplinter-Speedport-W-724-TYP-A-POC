@@ -10,5 +10,9 @@ dist/
 Thumbs.db
 desktop.ini
 .DS_Store
+/build/
+/dist/
+/runs/
+/psk.txt
 
 # The two evidence files in captures/ are intentionally versioned.

@@ -18,6 +18,9 @@ This repository records a live WPSplinter memory disclosure on an owner-controll
 | `tools/verify_evidence.py` | Offline integrity and PSK verification using Python's standard library. |
 | `tools/read_memory.py` | Small CLI for a new one-shot WPS memory read. |
 | `tools/capture_live_pcap.py` | Record a new WPS session on a second USB adapter as libpcap linktype 105. |
+| `tools/portable_experiment.py`, `tools/portable_core.py` | One-click runner, live evidence verification, and `psk.txt` output. |
+| `portable_w724.spec` | Reproducible PyInstaller one-file Windows build. |
+| `tests/test_portable_core.py` | Offline tests for changed passphrases, PCAP linkage, and output location. |
 | `tools/probe_*.py`, `tools/wifit3_wpsplinter.py` | Wi-Fi discovery, identity, capability, state, calibration, and carrier code. |
 
 The `.bin` files are the actual received payload bytes, not reconstructed examples. The `.pcap` files are actual frames received by the dedicated monitor adapter, not synthesized from the binaries. They intentionally remain tracked by Git. They may contain network credentials; this is a disposable router and the owner explicitly approved their inclusion.
@@ -33,6 +36,22 @@ python tools/verify_evidence.py
 The script checks every included capture against the hashes and sizes in the manifest, reads the calibration fields, locates the `WPA2-PSK` marker in both context reads, and compares the unique 16-digit value at offset 473 to the known test key. This verifies consistency of the provided files; SHA-256 alone does not independently attest to how the radio session was performed.
 
 For each included PCAP, the same script also checks the libpcap header, all record boundaries, the target BSSID, and the EAPOL/EAP frame count. For the successful read, it confirms that one received frame embeds the exact 512 bytes saved separately in the linked `.bin` file.
+
+## Portable one-click Windows executable
+
+`tools/portable_experiment.py` provides a one-click run for this exact router and firmware profile. The single-file build is `dist/WPSplinter-W724V.exe`. Double-click it after the router has started and its WLAN is visible. It uses `wlan0` for the WPS read and `wlan1` for the independent monitor capture. A successful run writes **only the newly recovered passphrase and a newline** to `psk.txt` in the same directory as the executable. It also writes `runs/<timestamp>/wps-session.pcap`, `wps-context.bin`, and `result.json` beside the executable. No previous or expected PSK is embedded in the program.
+
+The executable bundles Python and the `wifit3` userspace code. Supported USB adapters still need their working Windows USB driver bindings. The parser accepts the router's UTF-8 or Windows-1252 passphrase bytes and writes UTF-8 text to `psk.txt`. A router whose WPS process stopped answering with `WSC_START` may need a restart before another run. If a run fails, an existing `psk.txt` is left untouched and the run's `result.json` records the failure.
+
+From a PowerShell terminal, `WPSplinter-W724V.exe --self-test` lists supported adapters without transmitting, and `--no-pause` skips the final Enter prompt. `--recover-run <runs/timestamp>` verifies and finishes a previously captured run without transmitting again; it preserves the original `result.json` and writes `recovery.json`. The target BSSID, SSID, channel, read address, and adapter names can be overridden with the corresponding `--help` options. The default 768-byte read covers the full passphrase field, including a 63-byte value.
+
+To build the executable on Windows with Python 3.11+, install this repository's sibling `wifit3` checkout and PyInstaller in the same environment, then run:
+
+```powershell
+python -m pip install PyInstaller==6.21.0
+python -m PyInstaller --clean --noconfirm portable_w724.spec
+python -m pytest -q tests/test_portable_core.py
+```
 
 ## Repeat the live probe
 
