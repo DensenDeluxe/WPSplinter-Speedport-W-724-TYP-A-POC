@@ -1,10 +1,8 @@
 # Speedport W 724V Typ A WPSplinter proof of concept
 
-This repository records a live WPSplinter memory disclosure on an owner-controlled Telekom Speedport W 724V Typ A running firmware `05011603.05.028`. Two separate 512-byte reads from the router's WPS process contained the WLAN's `WPA2-PSK` record and the test passphrase `9647904684063022`. The extracted value exactly matched the key the owner supplied independently. A real 802.11 PCAP of the second successful read is included, along with a PCAP of an earlier unresponsive WPS session.
+This repository records a live WPSplinter memory disclosure on an owner-controlled Telekom Speedport W 724V Typ A running firmware `05011603.05.028`/ `05011603.06.003`. Two separate 512-byte reads from the router's WPS process contained the WLAN's `WPA2-PSK` record and the test passphrase `9647904684063022`. The extracted value exactly matched the key the owner supplied independently. A real 802.11 PCAP of the second successful read is included, along with a PCAP of an earlier unresponsive WPS session.
 
 **Observed outcome:** WPS fragment responses, a calibration memory leak, and recovery of this router's WPA2-PSK. The evidence does not establish code execution or a CVE assignment. The companion Speedport W 723V Typ A was offline and is outside this test.
-
-Previous standalone Windows executable (before the wifit3 update): https://drive.google.com/file/d/1s6-ifgSN8EcdJ0pqwhFF55yvMi3aIWZd/view?usp=drive_link
 
 ## Repository contents
 
