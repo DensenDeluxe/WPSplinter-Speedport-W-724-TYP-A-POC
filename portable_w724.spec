@@ -42,6 +42,7 @@ exe = EXE(
     analysis.datas,
     [],
     name="WPSplinter-W724V",
+    icon=str(project / "assets" / "wpsplinter-icon.ico"),
     debug=False,
     strip=False,
     upx=False,
