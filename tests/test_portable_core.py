@@ -1,10 +1,9 @@
-"""The portable runner must recover the key from a new, linked RF capture."""
+"""The portable runner extracts a fresh key and writes only psk.txt."""
 
 from __future__ import annotations
 
 import sys
 import asyncio
-import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -121,55 +120,31 @@ def test_failed_pcap_validation_does_not_replace_psk(tmp_path):
 def _arguments():
     return SimpleNamespace(
         bssid="58:2a:f7:da:51:83", ssid="WLAN-8YUCCZ", channel=1,
-        capture_card="wlan1", transmit_card="wlan0", address=0x44D158,
-        length=512, wait=8.0, pre_roll=2.0, post_roll=2.0,
+        transmit_card="auto", address=0x44D158, length=512, wait=8.0,
     )
 
 
-def test_one_click_run_writes_psk_and_evidence_next_to_exe(tmp_path, monkeypatch):
+def test_one_click_run_writes_only_psk_next_to_exe(tmp_path, monkeypatch):
     monkeypatch.setattr(portable_experiment, "application_dir", lambda: tmp_path)
 
-    async def captured(args):
-        args.raw_out.write_bytes(
-            (ROOT / "captures" / "wps-context-0044d158-recapture-512.bin").read_bytes())
-        args.out.write_bytes(
-            (ROOT / "captures" / "w724-wps-live-read-20261204.pcap").read_bytes())
-        return 0
+    async def read_memory(*_args, **_kwargs):
+        return ((ROOT / "captures" / "wps-context-0044d158-recapture-512.bin").read_bytes(),
+                "wlan0", "512 bytes")
 
-    monkeypatch.setattr(portable_experiment.capture_live_pcap, "run", captured)
+    monkeypatch.setattr(portable_experiment, "read_memory", read_memory)
     assert asyncio.run(portable_experiment.execute(_arguments())) == 0
     assert (tmp_path / "psk.txt").read_text(encoding="ascii") == "9647904684063022\n"
-    run_dir, = (tmp_path / "runs").iterdir()
-    report = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
-    assert report["status"] == "success"
-    assert report["frames"] == 86
+    assert [path.name for path in tmp_path.iterdir()] == ["psk.txt"]
 
 
-def test_failed_capture_does_not_update_existing_psk(tmp_path, monkeypatch):
+def test_failed_read_does_not_update_existing_psk(tmp_path, monkeypatch):
     monkeypatch.setattr(portable_experiment, "application_dir", lambda: tmp_path)
     (tmp_path / "psk.txt").write_text("old-key\n", encoding="ascii")
 
-    async def failed(_args):
-        return 1
+    async def failed(*_args, **_kwargs):
+        return b"", "wlan0", "no WSC_START"
 
-    monkeypatch.setattr(portable_experiment.capture_live_pcap, "run", failed)
+    monkeypatch.setattr(portable_experiment, "read_memory", failed)
     assert asyncio.run(portable_experiment.execute(_arguments())) == 1
     assert (tmp_path / "psk.txt").read_text(encoding="ascii") == "old-key\n"
-    run_dir, = (tmp_path / "runs").iterdir()
-    report = json.loads((run_dir / "result.json").read_text(encoding="utf-8"))
-    assert report["status"] == "capture_failed"
-
-
-def test_can_reprocess_saved_live_run_without_transmitting(tmp_path, monkeypatch):
-    monkeypatch.setattr(portable_experiment, "application_dir", lambda: tmp_path)
-    run_dir = tmp_path / "runs" / "saved"
-    run_dir.mkdir(parents=True)
-    (run_dir / "wps-context.bin").write_bytes(
-        (ROOT / "captures" / "wps-context-0044d158-recapture-512.bin").read_bytes())
-    (run_dir / "wps-session.pcap").write_bytes(
-        (ROOT / "captures" / "w724-wps-live-read-20261204.pcap").read_bytes())
-
-    assert portable_experiment.recover_existing_run(run_dir, "58:2a:f7:da:51:83") == 0
-    assert (tmp_path / "psk.txt").read_text(encoding="utf-8") == "9647904684063022\n"
-    report = json.loads((run_dir / "recovery.json").read_text(encoding="utf-8"))
-    assert report["status"] == "success"
+    assert [path.name for path in tmp_path.iterdir()] == ["psk.txt"]

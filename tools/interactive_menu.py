@@ -114,11 +114,11 @@ def choose_network(console: Console, networks: list[Network], profile_bssid: str
 
 
 async def run_menu(args) -> int:
-    # Keep the animation on the terminal while the probe's raw log is redirected.
+    # Keep the animation on the terminal while the radio probe runs.
     console = Console(file=sys.stdout)
     console.print(Panel.fit(
         "[bold bright_cyan]WPSPLINTER[/]  [bold white]SPEEDPORT W 724V[/]\n"
-        "[magenta]LIVE MEMORY READ  /  RF CAPTURE  /  PSK RECOVERY[/]",
+        "[magenta]LIVE MEMORY READ  /  PSK RECOVERY[/]",
         border_style="bright_magenta", subtitle="Owner-controlled test router"))
     try:
         with console.status("[cyan]Scanning nearby 2.4 GHz WLANs...[/]", spinner="dots12"):
