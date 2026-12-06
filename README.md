@@ -20,7 +20,7 @@ This repository records a live WPSplinter memory disclosure on an owner-controll
 | `tools/capture_live_pcap.py` | Record a new WPS session on a second USB adapter as libpcap linktype 105. |
 | `tools/portable_experiment.py`, `tools/portable_radio.py`, `tools/interactive_menu.py`, `tools/portable_core.py`, `tools/adapter_discovery.py` | One-card interactive PSK recovery and `psk.txt` output. |
 | `portable_w724.spec` | Reproducible PyInstaller one-file Windows build. |
-| `assets/wpsplinter-icon.png`, `assets/wpsplinter-icon.ico` | Wi-Fi rat mascot artwork and the multiresolution Windows icon embedded in the EXE. |
+| `assets/wpsplinter-icon.png`, `assets/wpsplinter-icon.ico` | Supplied WPS artwork and the multiresolution Windows icon embedded in the EXE. |
 | `tests/test_portable_core.py`, `tests/test_portable_radio.py` | Offline tests for changed passphrases, one-card selection, and output location. |
 | `tools/probe_*.py`, `tools/wifit3_wpsplinter.py` | Wi-Fi discovery, identity, capability, state, calibration, and carrier code. |
 
@@ -40,7 +40,7 @@ For each included PCAP, the same script also checks the libpcap header, all reco
 
 ## Portable Windows executable (wifit3 v0.7.5)
 
-Download the single-file `WPSplinter-W724V.exe` and its SHA-256 checksum from [release v5](https://github.com/DensenDeluxe/WPSplinter-Speedport-W-724-TYP-A-POC/releases/tag/v5). The EXE is a Windows x64 build from this repository; it is distributed as a release asset because it exceeds the normal web upload limit, not committed to Git. The build pins [wifit3 v0.7.5](https://github.com/derv82/wifit3/releases/tag/v0.7.5) to commit `16649998f27e1415c221c4ceadcb54b2035c2c90` and packages every `wifit3.chips` driver module plus its data and the libusb DLL. Its Windows icon shows a martial-arts rat shattering a Wi-Fi symbol with a palm strike.
+Download the single-file `WPSplinter-W724V.exe` and its SHA-256 checksum from [release v6](https://github.com/DensenDeluxe/WPSplinter-Speedport-W-724-TYP-A-POC/releases/tag/v6). The EXE is a Windows x64 build from this repository; it is distributed as a release asset because it exceeds the normal web upload limit, not committed to Git. The build pins [wifit3 v0.7.5](https://github.com/derv82/wifit3/releases/tag/v0.7.5) to commit `16649998f27e1415c221c4ceadcb54b2035c2c90` and packages every `wifit3.chips` driver module plus its data and the libusb DLL. Its Windows icon uses the supplied WPS artwork.
 
 Double-click the EXE after your W 724V Typ A WLAN is visible. Its English menu scans 2.4 GHz WLANs, lets you select **your own router regardless of its BSSID or SSID**, and requires confirmation before transmitting. A beacon alone does not reliably identify the hardware model, so the owner must check the device label. On a complete live memory read containing one valid `WPA2-PSK` record, the program prints the recovered passphrase and writes UTF-8 `psk.txt` beside the EXE. It creates no PCAP, raw memory file, run directory, or log. No expected passphrase is embedded in the EXE. A failed run leaves an existing `psk.txt` unchanged.
 
