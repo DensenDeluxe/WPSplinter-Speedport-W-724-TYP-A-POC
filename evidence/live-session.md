@@ -45,16 +45,16 @@ The parallel monitor capture, `captures/w724-wps-live-read-20261204.pcap`, conta
 
 ## Later firmware test history
 
-The same physical W 724V Typ A was updated to firmware `05011603.06.003`. Between 4 and 6 December 2026, seven **distinct** 768-byte memory responses from the same address, `0x0044d158`, were retained locally. All seven contain a parseable 50-character `WPA2-PSK` record. The test key changed during this period, so the responses should not be read as seven extra devices or seven recoveries of one unchanged key.
+The same physical W 724V Typ A was updated to firmware `05011603.06.003`. Between 4 and 6 December 2026, seven **distinct** 768-byte memory responses from the same address, `0x0044d158`, were recorded. Their raw bytes and seven corresponding PCAPs are now published in `captures/fw06003/`. All seven contain a parseable 50-character `WPA2-PSK` record. The test key changed during this period, so the responses should not be read as seven extra devices or seven recoveries of one unchanged key.
 
-| Local session (UTC) | Raw response | Matching monitor PCAP | Historical processing result |
+| Session (UTC) | Raw response | Exact response in PCAP? | Historical processing result |
 | --- | ---: | --- | --- |
-| `20261204-210008Z-d1e5e0` | 768 bytes | Yes | Error: the then-current UTF-8-only decoder rejected the field after the response was saved. |
-| `20261204-210640Z-26c3eb` | 768 bytes | Yes | Success. |
-| `20261204-2149Z` (post-reboot diagnostic) | 768 bytes | Yes | Direct read; the saved response was parsed offline. |
-| `20261204-220044Z-5e0998` | 768 bytes | Yes | Success. |
-| `20261206-125551Z-f4965c` | 768 bytes | Yes | Success. |
-| `20261206-130108Z-18a29c` | 768 bytes | No exact frame in the independent capture | Error: the independent monitor missed the complete response, although the WPS adapter saved it. |
-| `20261206-132503Z-263827` | 768 bytes | Yes | Success. |
+| `20261204-210008Z-d1e5e0` | [768 bytes](../captures/fw06003/20261204-210008Z-d1e5e0-context.bin) | [Yes](../captures/fw06003/20261204-210008Z-d1e5e0.pcap) | Error: the then-current UTF-8-only decoder rejected the field after the response was saved. |
+| `20261204-210640Z-26c3eb` | [768 bytes](../captures/fw06003/20261204-210640Z-26c3eb-context.bin) | [Yes](../captures/fw06003/20261204-210640Z-26c3eb.pcap) | Success. |
+| `20261204-2149Z-diagnostic` (post-reboot) | [768 bytes](../captures/fw06003/20261204-2149Z-diagnostic-context.bin) | [Yes](../captures/fw06003/20261204-2149Z-diagnostic.pcap) | Direct read; the saved response was parsed offline. |
+| `20261204-220044Z-5e0998` | [768 bytes](../captures/fw06003/20261204-220044Z-5e0998-context.bin) | [Yes](../captures/fw06003/20261204-220044Z-5e0998.pcap) | Success. |
+| `20261206-125551Z-f4965c` | [768 bytes](../captures/fw06003/20261206-125551Z-f4965c-context.bin) | [Yes](../captures/fw06003/20261206-125551Z-f4965c.pcap) | Success. |
+| `20261206-130108Z-18a29c` | [768 bytes](../captures/fw06003/20261206-130108Z-18a29c-context.bin) | [No](../captures/fw06003/20261206-130108Z-18a29c.pcap) | Error: the independent monitor missed the complete response, although the WPS adapter saved it. |
+| `20261206-132503Z-263827` | [768 bytes](../captures/fw06003/20261206-132503Z-263827-context.bin) | [Yes](../captures/fw06003/20261206-132503Z-263827.pcap) | Success. |
 
-The diagnostic's copied files in `dist/runs/20261204-fw06003-verified/` duplicate the post-reboot response and are **not** counted again. This table counts complete received payloads, including two sessions where later processing failed; it is not a success rate for the EXE. Other WPS sessions were incomplete or encountered adapter access errors. The newer raw files and PCAPs remain in ignored local `dist/` directories and are **not part of this repository's published evidence**. Consequently, a reader can independently verify the two `.05.028` reads with the files here, but cannot independently verify this later session count from this checkout.
+The diagnostic's copied files in the local `dist/runs/20261204-fw06003-verified/` archive duplicate the post-reboot response and are **not** counted again. This table counts complete received payloads, including two sessions where later processing failed; it is not a success rate for the EXE. Other WPS sessions were incomplete or encountered adapter access errors. The published [manifest](manifest.json) records the SHA-256 hash and size of each new file. `python tools/verify_evidence.py` checks all seven distinct raw responses, their PCAP frame structure, and the six exact frame-to-payload links. The `20261206-130108Z-18a29c` PCAP is an authentic but incomplete independent monitor trace and does not prove its saved raw response over RF by itself.

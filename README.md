@@ -11,9 +11,9 @@ A documented Broadcom WPS memory disclosure on a Telekom Speedport W 724V Typ A,
 | Firmware | Complete memory responses | Response size | Evidence available here |
 | --- | ---: | ---: | --- |
 | `05011603.05.028` | 2 | 512 bytes each | Both raw responses are published; the second has a matching 802.11 PCAP. |
-| `05011603.06.003` | 7 | 768 bytes each | Distinct raw responses were retained locally; six also have a matching local PCAP. These files are **not** published in this repository. |
+| `05011603.06.003` | 7 | 768 bytes each | All seven raw responses and their session PCAPs are published in [`captures/fw06003/`](captures/fw06003/). Six PCAPs contain their exact linked response. |
 
-These are **nine complete responses from one physical router**, not nine routers or a measured success rate. The published `.05.028` reads recovered the known 16-digit test key. All seven retained `.06.003` responses contain a parseable 50-character `WPA2-PSK` record; the key was changed during testing. The later count includes two sessions whose older post-processing reported an error after receiving the full response: one decoder rejected the field as UTF-8, and one independent monitor missed the frame. Other attempts received no complete memory response. See [the extended test history](evidence/live-session.md#later-firmware-test-history).
+These are **nine complete responses from one physical router**, not nine routers or a measured success rate. The `.05.028` reads recovered the known 16-digit test key. All seven `.06.003` responses contain a parseable 50-character `WPA2-PSK` record; the key was changed during testing. The later count includes two sessions whose older post-processing reported an error after receiving the full response: one decoder rejected the field as UTF-8, and one independent monitor missed the frame. Other attempts received no complete memory response. See [the extended test history](evidence/live-session.md#later-firmware-test-history).
 
 WPS M1 identified a Broadcom implementation on the tested unit. The observations do not establish code execution, a CVE assignment, a success rate, or support for every W 724V firmware or device. The separate W 723V Typ A experiment is outside this repository.
 
@@ -37,16 +37,17 @@ Python 3.11 or newer is sufficient; this check needs no radio or external packag
 python tools/verify_evidence.py
 ```
 
-The verifier checks sizes and SHA-256 hashes against [the manifest](evidence/manifest.json), parses both raw 512-byte context reads, and compares their unique 16-digit value with the owner's known test key. It checks the libpcap structure, target BSSID, and EAPOL/EAP frames of both published PCAPs. In the successful capture, one received 802.11 frame contains the second raw response byte for byte.
+The verifier checks sizes and SHA-256 hashes against [the manifest](evidence/manifest.json), parses both raw 512-byte context reads, and compares their unique 16-digit value with the owner's known test key. It also checks all seven distinct 768-byte reads for a well-formed 50-character `WPA2-PSK` field. For every published PCAP it checks the libpcap structure, target BSSID, and EAPOL/EAP frames. It confirms the exact raw response occurs in one received 802.11 frame for six of the seven later sessions, as well as the earlier successful `.05.028` capture.
 
-The other [published PCAP](captures/w724-wps-no-start-20261204.pcap) records a real but incomplete session in which the router did not send `WSC_START`. The first successful raw read predates the PCAP recordings. File integrity and matching captured bytes support the documented interpretation; hashes alone do not prove how a radio session was performed. The seven later `.06.003` responses cannot be independently checked from this repository because their raw files and PCAPs were not published.
+The earlier [no-start PCAP](captures/w724-wps-no-start-20261204.pcap) records a real but incomplete session in which the router did not send `WSC_START`. The first successful `.05.028` raw read predates the PCAP recordings. For the later [`20261206-130108Z-18a29c` session](captures/fw06003/20261206-130108Z-18a29c.pcap), the WPS adapter saved the full response but the independent monitor did **not** capture it in one frame. Its PCAP is published as an incomplete monitor trace, not as RF proof of that raw response. File integrity and matching captured bytes support the documented interpretation; hashes alone do not prove how a radio session was performed.
 
 ## Repository map
 
 | Path | Contents |
 | --- | --- |
 | [`captures/`](captures/) | Two raw 512-byte reads, a calibration payload, a successful linked 802.11 PCAP, and an incomplete-session PCAP. |
-| [`evidence/`](evidence/) | Published manifest and chronological test record, including the later local-only sessions. |
+| [`captures/fw06003/`](captures/fw06003/) | Seven raw 768-byte reads and their seven genuine session PCAPs; six PCAPs contain the exact linked response. |
+| [`evidence/`](evidence/) | Manifest with hashes and a chronological record of both tested firmware versions. |
 | [`tools/verify_evidence.py`](tools/verify_evidence.py) | Standard-library offline verifier for the published evidence. |
 | [`tools/portable_experiment.py`](tools/portable_experiment.py) and [`portable_w724.spec`](portable_w724.spec) | Interactive one-card Windows program and PyInstaller build. |
 | [`tools/`](tools/) | Scan, identity, capability, calibration, memory-read, and optional two-card capture research tools. |

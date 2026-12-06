@@ -65,5 +65,139 @@
       "contains_capture": "context_recap",
       "description": "Genuine monitor-mode capture of a successful 512-byte WPS memory read. One received 802.11 frame contains the exact linked raw payload."
     }
-  ]
+  ],
+  "later_firmware": {
+    "version": "05011603.06.003",
+    "device": "Same physical Telekom Speedport W 724V Typ A as the earlier captures",
+    "read_address": "0x0044d158",
+    "read_length": 768,
+    "sessions": [
+      {
+        "id": "20261204-210008Z-d1e5e0",
+        "historical_status": "error",
+        "raw": {
+          "path": "captures/fw06003/20261204-210008Z-d1e5e0-context.bin",
+          "bytes": 768,
+          "sha256": "bb2cfd3e9d08542ceed0a6f6081486786262d415531054d00b6895bf82887918"
+        },
+        "pcap": {
+          "path": "captures/fw06003/20261204-210008Z-d1e5e0.pcap",
+          "bytes": 18177,
+          "sha256": "cc9d7ca9c14d698905101f81cbb7fae712ac3343c5fea7d39b06f48c94bc8bce",
+          "frames": 84,
+          "eapol_frames": 14,
+          "linktype": 105
+        },
+        "raw_in_pcap_frames": 1
+      },
+      {
+        "id": "20261204-210640Z-26c3eb",
+        "historical_status": "success",
+        "raw": {
+          "path": "captures/fw06003/20261204-210640Z-26c3eb-context.bin",
+          "bytes": 768,
+          "sha256": "898ad261b6ff35ff0b7b021cfa49d2278043862c62ab2ce3ef6ca50436eb7d96"
+        },
+        "pcap": {
+          "path": "captures/fw06003/20261204-210640Z-26c3eb.pcap",
+          "bytes": 25274,
+          "sha256": "548bf371d2c88e45912859a4555c8270b0501679893d1cf748425c6519cc1e83",
+          "frames": 106,
+          "eapol_frames": 12,
+          "linktype": 105
+        },
+        "raw_in_pcap_frames": 1
+      },
+      {
+        "id": "20261204-2149Z-diagnostic",
+        "historical_status": "diagnostic",
+        "raw": {
+          "path": "captures/fw06003/20261204-2149Z-diagnostic-context.bin",
+          "bytes": 768,
+          "sha256": "0c1a3ace0f8548e98cd5b03511fd829be17f0baca5117917bdf217b9266db8e2"
+        },
+        "pcap": {
+          "path": "captures/fw06003/20261204-2149Z-diagnostic.pcap",
+          "bytes": 18033,
+          "sha256": "a708d98168e5238e7c1186d3571e0f5aace6e3f4b24f61d58095a8df49a5921f",
+          "frames": 69,
+          "eapol_frames": 12,
+          "linktype": 105
+        },
+        "raw_in_pcap_frames": 1
+      },
+      {
+        "id": "20261204-220044Z-5e0998",
+        "historical_status": "success",
+        "raw": {
+          "path": "captures/fw06003/20261204-220044Z-5e0998-context.bin",
+          "bytes": 768,
+          "sha256": "2bfb3d7e740488f44b7f8020c796c1a9c2e7d6188c96093cad3a6b9061b0e142"
+        },
+        "pcap": {
+          "path": "captures/fw06003/20261204-220044Z-5e0998.pcap",
+          "bytes": 24726,
+          "sha256": "4b6cebbacbddee6b0d2eac52350103d757a980608f34479c7ec54ee30b7f1acf",
+          "frames": 92,
+          "eapol_frames": 12,
+          "linktype": 105
+        },
+        "raw_in_pcap_frames": 1
+      },
+      {
+        "id": "20261206-125551Z-f4965c",
+        "historical_status": "success",
+        "raw": {
+          "path": "captures/fw06003/20261206-125551Z-f4965c-context.bin",
+          "bytes": 768,
+          "sha256": "f5e9eb7d2977cc99db84a080ab7d9a1d10e5e47deff094f86b592c419044ba37"
+        },
+        "pcap": {
+          "path": "captures/fw06003/20261206-125551Z-f4965c.pcap",
+          "bytes": 19680,
+          "sha256": "1a323e9e828b109cc77f73c76747a78b068e8f92f750dc7361e7b7667d07d94f",
+          "frames": 85,
+          "eapol_frames": 12,
+          "linktype": 105
+        },
+        "raw_in_pcap_frames": 1
+      },
+      {
+        "id": "20261206-130108Z-18a29c",
+        "historical_status": "error",
+        "raw": {
+          "path": "captures/fw06003/20261206-130108Z-18a29c-context.bin",
+          "bytes": 768,
+          "sha256": "cca79af69bcdb9cb6edc2d6ba2d97dc97ba2105d5b202e3ba08c6403334f3661"
+        },
+        "pcap": {
+          "path": "captures/fw06003/20261206-130108Z-18a29c.pcap",
+          "bytes": 15236,
+          "sha256": "6da6e377e93cddb49210cdb31b6a7ca4817f2f6b06234e59a3ebc9b429681417",
+          "frames": 75,
+          "eapol_frames": 8,
+          "linktype": 105
+        },
+        "raw_in_pcap_frames": 0
+      },
+      {
+        "id": "20261206-132503Z-263827",
+        "historical_status": "success",
+        "raw": {
+          "path": "captures/fw06003/20261206-132503Z-263827-context.bin",
+          "bytes": 768,
+          "sha256": "3ff0736aeb78c4b70735c29864e48ba80f1a18c9427d3aba5739756e7ce62aac"
+        },
+        "pcap": {
+          "path": "captures/fw06003/20261206-132503Z-263827.pcap",
+          "bytes": 27506,
+          "sha256": "5f7be60a1e56d15d092d027e20713b204d19e4d6d613e75f4f1420db68342a07",
+          "frames": 100,
+          "eapol_frames": 10,
+          "linktype": 105
+        },
+        "raw_in_pcap_frames": 1
+      }
+    ]
+  }
 }
