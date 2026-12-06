@@ -77,14 +77,12 @@ def choose_network(console: Console, networks: list[Network], profile_bssid: str
         return None
     table = Table(title="Detected WLANs", box=box.ROUNDED, border_style="cyan",
                   header_style="bold bright_cyan")
-    for column in ("#", "SSID", "BSSID", "Ch", "WPS", "Signal", "Profile"):
+    for column in ("#", "SSID", "BSSID", "Ch", "WPS", "Signal"):
         table.add_column(column)
     for index, network in enumerate(networks, 1):
-        supported = network.bssid.lower() == profile_bssid.lower()
         table.add_row(str(index), network.ssid, network.bssid, str(network.channel),
                       "Yes" if network.wps else "No",
-                      f"{network.rssi} dBm" if network.rssi is not None else "?",
-                      "[green]Reference[/]" if supported else "Unverified")
+                      f"{network.rssi} dBm" if network.rssi is not None else "?")
     console.print(table)
     try:
         selected = int(Prompt.ask("Select WLAN number", choices=[str(i) for i in
@@ -119,7 +117,7 @@ async def run_menu(args) -> int:
     console.print(Panel.fit(
         "[bold bright_cyan]WPSPLINTER[/]  [bold white]SPEEDPORT W 724V[/]\n"
         "[magenta]LIVE MEMORY READ  /  PSK RECOVERY[/]",
-        border_style="bright_magenta", subtitle="Owner-controlled test router"))
+        border_style="bright_magenta"))
     try:
         with console.status("[cyan]Scanning nearby 2.4 GHz WLANs...[/]", spinner="dots12"):
             networks = await scan_networks()
