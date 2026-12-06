@@ -1,8 +1,8 @@
 # Speedport W 724V Typ A WPSplinter proof of concept
 
-This repository records a live WPSplinter memory disclosure on an owner-controlled Telekom Speedport W 724V Typ A running firmware `05011603.05.028`/ `05011603.06.003`. Two separate 512-byte reads from the router's WPS process contained the WLAN's `WPA2-PSK` record and the test passphrase `9647904684063022`. The extracted value exactly matched the key the owner supplied independently. A real 802.11 PCAP of the second successful read is included, along with a PCAP of an earlier unresponsive WPS session.
+This repository records a live WPSplinter memory disclosure on an owner-controlled Telekom Speedport W 724V Typ A running firmware `05011603.05.028`. Two separate 512-byte reads from the router's WPS process contained the WLAN's `WPA2-PSK` record and the test passphrase `9647904684063022`. The extracted value exactly matched the key the owner supplied independently. A real 802.11 PCAP of the second successful read is included, along with a PCAP of an earlier unresponsive WPS session. A later 768-byte read on firmware `05011603.06.003` was verified locally but its capture is not published here.
 
-**Observed outcome:** WPS fragment responses, a calibration memory leak, and recovery of this router's WPA2-PSK. The evidence does not establish code execution or a CVE assignment. The companion Speedport W 723V Typ A was offline and is outside this test.
+**Observed outcome:** WPS fragment responses, a calibration memory leak, and recovery of this router's WPA2-PSK. The evidence does not establish code execution or a CVE assignment. The separate Speedport W 723V Typ A study is outside this repository.
 
 ## Repository contents
 
@@ -18,7 +18,7 @@ This repository records a live WPSplinter memory disclosure on an owner-controll
 | `tools/verify_evidence.py` | Offline integrity and PSK verification using Python's standard library. |
 | `tools/read_memory.py` | Small CLI for a new one-shot WPS memory read. |
 | `tools/capture_live_pcap.py` | Record a new WPS session on a second USB adapter as libpcap linktype 105. |
-| `tools/portable_experiment.py`, `tools/interactive_menu.py`, `tools/portable_core.py` | Interactive WLAN selection, live status display, evidence verification, and `psk.txt` output. |
+| `tools/portable_experiment.py`, `tools/interactive_menu.py`, `tools/portable_core.py`, `tools/adapter_discovery.py` | Interactive WLAN selection, automatic USB adapter discovery, evidence verification, and `psk.txt` output. |
 | `portable_w724.spec` | Reproducible PyInstaller one-file Windows build. |
 | `tests/test_portable_core.py` | Offline tests for changed passphrases, PCAP linkage, and output location. |
 | `tools/probe_*.py`, `tools/wifit3_wpsplinter.py` | Wi-Fi discovery, identity, capability, state, calibration, and carrier code. |
@@ -37,28 +37,39 @@ The script checks every included capture against the hashes and sizes in the man
 
 For each included PCAP, the same script also checks the libpcap header, all record boundaries, the target BSSID, and the EAPOL/EAP frame count. For the successful read, it confirms that one received frame embeds the exact 512 bytes saved separately in the linked `.bin` file.
 
-**Firmware `05011603.06.003`:** After an intermittent USB access-denied error was isolated to `wlan0`, a direct 768-byte WPS memory read from the same address `0x0044d158` succeeded on the updated router. The returned payload contains one well-formed 50-character PSK record at the same offset as firmware `05011603.05.028`; its exact bytes were verified inside the simultaneous 802.11 PCAP. These newer captures remain local in `dist/diagnostics/` and are not part of the published evidence set. The earlier published `.05.028` captures remain unchanged. The executable does not infer a firmware version or Broadcom chipset from a beacon, and it does not search arbitrary memory addresses if the known profile fails.
+## Portable Windows executable (wifit3 v0.7.5)
 
-From a PowerShell terminal, `WPSplinter-W724V.exe --self-test` opens eligible adapters and reports the accessible automatic pair without WPS transmission. `--menu-preview` runs only the passive scan, selection, and confirmation. `--no-menu` skips selection for scripted use, and `--no-pause` skips the final Enter prompt. `--recover-run <runs/timestamp>` verifies and finishes a previously captured run without transmitting again; it preserves the original `result.json` and writes `recovery.json`. The target BSSID, SSID, channel, read address, and adapter names can be overridden with the corresponding `--help` options. The default 768-byte read covers the full passphrase field, including a 63-byte value.
+Download the single-file `WPSplinter-W724V.exe` and its SHA-256 checksum from the [wifit3 v0.7.5 GitHub Release](https://github.com/DensenDeluxe/WPSplinter-Speedport-W-724-TYP-A-POC/releases/tag/w724v-wifit3-v0.7.5). The EXE is a Windows x64 build from this repository; it is distributed as a release asset because it exceeds the normal web upload limit, not committed to Git. The build pins [wifit3 v0.7.5](https://github.com/derv82/wifit3/releases/tag/v0.7.5) to commit `16649998f27e1415c221c4ceadcb54b2035c2c90` and packages every `wifit3.chips` driver module plus its data and the libusb DLL.
 
-To reproduce the executable on Windows with Python 3.11+, install the pinned wifit3 checkout and PyInstaller in the same environment, then run from this repository's root:
+Double-click the EXE after your W 724V Typ A WLAN is visible. Its English menu scans 2.4 GHz WLANs, lets you select **your own router regardless of its BSSID or SSID**, and requires confirmation before transmitting. A beacon alone does not reliably identify the hardware model, so the owner must check the device label. On a verified live memory read, the program prints the recovered passphrase and writes UTF-8 `psk.txt` beside the EXE. Each attempt stores `runs/<timestamp>/wps-session.pcap`, `wps-context.bin`, `session.log`, and `result.json` beside it. No expected passphrase is embedded in the EXE. A failed run leaves an existing `psk.txt` unchanged.
+
+Adapter selection is based on the capabilities reported by wifit3 v0.7.5, not a hard-coded list of chipsets. The program switches supported ZeroCD USB adapters to Wi-Fi mode, then tries available adapters with active monitor support and the target channel for transmission, plus a **different** adapter for the independent capture. It skips adapters that cannot open and tries other eligible ones in automatic mode. This covers all compatible cards recognized by the bundled wifit3 release; it cannot make a card with missing WPS auto-ACK, poor RX, an unsuitable USB driver binding, or no support for the target channel work. Check [wifit3's v0.7.5 hardware matrix](https://github.com/derv82/wifit3/blob/v0.7.5/docs/SUPPORTED-HARDWARE.md). The EXE needs no Python or package installation, but Windows must already allow wifit3/libusb to open the USB radios; some machines require a one-time driver binding. The laptop's ordinary Windows WLAN connection is not used as a wifit3 radio.
+
+`WPSplinter-W724V.exe --version` identifies the bundled release. `--self-test` lists connected wifit3 adapters and opens an eligible pair without sending WPS frames. `--menu-preview` scans and confirms a selection without WPS transmission; `--no-menu` skips selection for scripted use; `--no-pause` skips the final Enter prompt. `--recover-run <runs/timestamp>` verifies a saved capture and writes `psk.txt` without transmitting again. See `--help` for address, target, adapter, and timing overrides. The default 768-byte read covers the full passphrase field, including a 63-byte value.
+
+To reproduce the Windows build locally with Python 3.11:
 
 ```powershell
-git clone https://github.com/derv82/wifit3.git ..\wifit3
-git -C ..\wifit3 checkout 52203a56cd902ac1fe40a65af8168ebfe3a29be5
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ..\wifit3 PyInstaller==6.21.0 pytest
-.\.venv\Scripts\python.exe -m PyInstaller --clean --noconfirm portable_w724.spec
+.\.venv\Scripts\python.exe -m pip install "git+https://github.com/derv82/wifit3.git@16649998f27e1415c221c4ceadcb54b2035c2c90" PyInstaller==6.21.0 pytest
 .\.venv\Scripts\python.exe -m pytest -q tests
+.\.venv\Scripts\python.exe -m PyInstaller --clean --noconfirm portable_w724.spec
+.\dist\WPSplinter-W724V.exe --version
 ```
+
+**Firmware `05011603.06.003`:** After an intermittent USB access-denied error was isolated to `wlan0`, a direct 768-byte WPS memory read from the same address `0x0044d158` succeeded on the updated router. The returned payload contains one well-formed 50-character PSK record at the same offset as firmware `05011603.05.028`; its exact bytes were verified inside the simultaneous 802.11 PCAP. These newer captures remain local in `dist/diagnostics/` and are not part of the published evidence set. The earlier published `.05.028` captures remain unchanged. The executable does not infer a firmware version or Broadcom chipset from a beacon, and it does not search arbitrary memory addresses if the known profile fails.
+
+On 6 December 2026, the v0.7.5 standalone EXE was run through its interactive menu against that same updated unit. The live run recovered its current 50-character key and wrote `psk.txt`. It automatically skipped an access-denied MT7925AU, used MT7601U for WPS transmission and RTL8821CU for the independent capture, and verified the exact 768-byte memory reply inside a PCAP containing 85 target frames. That run remains local in `dist/runs/`; the published release contains the EXE, not this run's key or capture.
+
+**Other W 724V Typ A units and firmware:** The executable uses `0x0044d158` as its default read address for every selected W 724V Typ A. This is a working assumption based on the two firmware versions tested on one physical unit, not proof that every firmware or device has the same process memory layout. If a valid memory reply lacks a unique `WPA2-PSK` record, the run fails without changing `psk.txt`. Use `--address` only with a separately verified address; the executable does not calibrate or search memory automatically.
 
 ## Repeat the live probe
 
-These live tools import [wifit3](https://github.com/derv82/wifit3) rather than vendoring its GPL-2.0-only code. The original recorded experiment used commit `b982e6bae544857909b488f6bb7f586a6b9bcb95` on Windows. The updated portable build uses `52203a56cd902ac1fe40a65af8168ebfe3a29be5`. For a fresh checkout, run the following in PowerShell from this repository's root (skip `git clone` if the sibling `wifit3` directory already exists):
+These live tools import [wifit3](https://github.com/derv82/wifit3) rather than vendoring its GPL-2.0-only code. The original recorded experiment used commit `b982e6bae544857909b488f6bb7f586a6b9bcb95` on Windows. The portable build uses v0.7.5 commit `16649998f27e1415c221c4ceadcb54b2035c2c90`. For a fresh checkout, run the following in PowerShell from this repository's root (skip `git clone` if the sibling `wifit3` directory already exists):
 
 ```powershell
 git clone https://github.com/derv82/wifit3.git ..\wifit3
-git -C ..\wifit3 checkout 52203a56cd902ac1fe40a65af8168ebfe3a29be5
+git -C ..\wifit3 checkout 16649998f27e1415c221c4ceadcb54b2035c2c90
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ..\wifit3
 ```

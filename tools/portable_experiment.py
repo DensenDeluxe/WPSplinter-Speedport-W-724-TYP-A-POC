@@ -15,8 +15,8 @@ from pathlib import Path
 import wifit3
 from rich.panel import Panel
 from rich.text import Text
-from wifit3.device.manager import wlan_ifaces
 
+from adapter_discovery import available_cards
 import capture_live_pcap
 from capture_live_pcap import open_pair
 from portable_core import application_dir, finalize_capture
@@ -25,7 +25,7 @@ from portable_core import application_dir, finalize_capture
 DEFAULT_BSSID = "58:2a:f7:da:51:83"
 DEFAULT_SSID = "WLAN-8YUCCZ"
 DEFAULT_ADDRESS = 0x0044D158
-WIFIT3_BUILD_COMMIT = "52203a56cd902ac1fe40a65af8168ebfe3a29be5"
+WIFIT3_BUILD_COMMIT = "16649998f27e1415c221c4ceadcb54b2035c2c90"
 
 
 async def execute(args: argparse.Namespace, console=None) -> int:
@@ -130,7 +130,7 @@ async def _check_pair(cards, channel: int) -> None:
 
 
 def self_test(channel: int) -> int:
-    cards = wlan_ifaces()
+    cards = available_cards()
     print(f"wifit3 {wifit3.__version__} (build: {WIFIT3_BUILD_COMMIT[:8]})")
     print("Supported USB Wi-Fi adapters:")
     for card in cards:

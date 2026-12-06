@@ -11,8 +11,8 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.prompt import Confirm, Prompt
 from rich.table import Table
-from wifit3.device.manager import wlan_ifaces
 
+from adapter_discovery import available_cards
 from probe_scan import handle
 
 
@@ -27,7 +27,7 @@ class Network:
 
 
 async def scan_networks(*, dwell: float = 0.35, rounds: int = 2) -> list[Network]:
-    cards = wlan_ifaces()
+    cards = await asyncio.to_thread(available_cards)
     scanners = [card for card in cards if any(
         channel in card.driver.SUPPORTED_CHANNELS for channel in range(1, 14))]
     if not scanners:
@@ -84,21 +84,30 @@ def choose_network(console: Console, networks: list[Network], profile_bssid: str
         table.add_row(str(index), network.ssid, network.bssid, str(network.channel),
                       "Yes" if network.wps else "No",
                       f"{network.rssi} dBm" if network.rssi is not None else "?",
-                      "[green]W 724V[/]" if supported else "-")
+                      "[green]Reference[/]" if supported else "Unverified")
     console.print(table)
-    selected = int(Prompt.ask("Select WLAN number", choices=[str(i) for i in
-                                                  range(1, len(networks) + 1)]))
-    network = networks[selected - 1]
-    if network.bssid.lower() != profile_bssid.lower():
-        console.print("[bold yellow]This executable is calibrated only for the listed W 724V profile.[/]")
+    try:
+        selected = int(Prompt.ask("Select WLAN number", choices=[str(i) for i in
+                                                      range(1, len(networks) + 1)]))
+    except (EOFError, KeyboardInterrupt):
+        console.print("[yellow]Cancelled before transmission.[/]")
         return None
+    network = networks[selected - 1]
     if not network.wps:
         console.print("[bold yellow]WPS was not advertised by the selected WLAN.[/]")
         return None
-    if not Confirm.ask(
-        f"Confirm WPS memory read on {network.ssid} ({network.bssid}, channel {network.channel})?",
-        default=False,
-    ):
+    if network.bssid.lower() != profile_bssid.lower():
+        console.print("[yellow]This WLAN's model cannot be verified from its beacon. "
+                      "The reference memory address is assumed for other W 724V Typ A devices.[/]")
+    try:
+        confirmed = Confirm.ask(
+            f"Confirm this is your W 724V Typ A and authorize a WPS memory read on "
+            f"{network.ssid} ({network.bssid}, channel {network.channel})?",
+            default=False,
+        )
+    except (EOFError, KeyboardInterrupt):
+        confirmed = False
+    if not confirmed:
         console.print("[yellow]Cancelled before transmission.[/]")
         return None
     return network

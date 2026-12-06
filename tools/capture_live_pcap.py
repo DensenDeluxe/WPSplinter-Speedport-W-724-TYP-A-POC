@@ -10,10 +10,10 @@ import time
 from collections import Counter
 from pathlib import Path
 
-from wifit3.device.manager import wlan_ifaces
 from wifit3.models import AccessPoint
 from wifit3.persist.pcap import write_pcap
 
+from adapter_discovery import available_cards
 from wifit3_wpsplinter import fire
 
 
@@ -115,7 +115,7 @@ async def run(args: argparse.Namespace) -> int:
         raise FileExistsError(f"Refusing to overwrite an existing capture: {args.out}")
     if args.raw_out and args.raw_out.exists():
         raise FileExistsError(f"Refusing to overwrite an existing memory read: {args.raw_out}")
-    cards = wlan_ifaces()
+    cards = await asyncio.to_thread(available_cards)
     transmitter, monitor = await open_pair(
         cards, args.transmit_card, args.capture_card, channel=args.channel)
     args.selected_transmit_card = transmitter.name
