@@ -1,3 +1,5 @@
+![WPSplinter banner](assets/wpsplinter-readme-banner.png)
+
 # Speedport W 724V Typ A WPSplinter proof of concept
 
 This repository records a live WPSplinter memory disclosure on an owner-controlled Telekom Speedport W 724V Typ A running firmware `05011603.05.028`. Two separate 512-byte reads from the router's WPS process contained the WLAN's `WPA2-PSK` record and the test passphrase `9647904684063022`. The extracted value exactly matched the key the owner supplied independently. A real 802.11 PCAP of the second successful read is included, along with a PCAP of an earlier unresponsive WPS session. A later 768-byte read on firmware `05011603.06.003` was verified locally but its capture is not published here.
@@ -21,6 +23,7 @@ This repository records a live WPSplinter memory disclosure on an owner-controll
 | `tools/portable_experiment.py`, `tools/portable_radio.py`, `tools/interactive_menu.py`, `tools/portable_core.py`, `tools/adapter_discovery.py` | One-card interactive PSK recovery and `psk.txt` output. |
 | `portable_w724.spec` | Reproducible PyInstaller one-file Windows build. |
 | `assets/wpsplinter-icon.png`, `assets/wpsplinter-icon.ico` | Supplied WPS artwork and the multiresolution Windows icon embedded in the EXE. |
+| `assets/wpsplinter-readme-banner.png` | Supplied artwork displayed as the README banner. |
 | `tests/test_portable_core.py`, `tests/test_portable_radio.py` | Offline tests for changed passphrases, one-card selection, and output location. |
 | `tools/probe_*.py`, `tools/wifit3_wpsplinter.py` | Wi-Fi discovery, identity, capability, state, calibration, and carrier code. |
 
