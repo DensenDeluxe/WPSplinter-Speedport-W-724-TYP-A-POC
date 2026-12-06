@@ -42,3 +42,19 @@ On 4 December 2026 at 20:38:50–20:39:04 UTC, a second USB adapter (`wlan1`, MT
 After the owner restarted the router and confirmed its WLAN was visible, the same two adapters ran a single `leak` attempt on 4 December 2026 at 20:42:21–20:42:26 UTC. Association succeeded, five probe frames were sent, and the tool reported `512 bytes from 0x44d158`. The raw payload was saved as `captures/wps-context-0044d158-recapture-512.bin`.
 
 The parallel monitor capture, `captures/w724-wps-live-read-20261204.pcap`, contains 86 received frames from the target BSSID, including 10 EAPOL/EAP frames. One received 802.11 frame contains all 512 bytes of the saved raw payload, byte for byte. The new payload again contains `WPA2-PSK` at offset 452 and `9647904684063022` at offset 473. This directly links the memory-read result to the newly recorded RF exchange. The first successful read in this repository predates these PCAP recordings; the second read is the one represented by the successful PCAP.
+
+## Later firmware test history
+
+The same physical W 724V Typ A was updated to firmware `05011603.06.003`. Between 4 and 6 December 2026, seven **distinct** 768-byte memory responses from the same address, `0x0044d158`, were retained locally. All seven contain a parseable 50-character `WPA2-PSK` record. The test key changed during this period, so the responses should not be read as seven extra devices or seven recoveries of one unchanged key.
+
+| Local session (UTC) | Raw response | Matching monitor PCAP | Historical processing result |
+| --- | ---: | --- | --- |
+| `20261204-210008Z-d1e5e0` | 768 bytes | Yes | Error: the then-current UTF-8-only decoder rejected the field after the response was saved. |
+| `20261204-210640Z-26c3eb` | 768 bytes | Yes | Success. |
+| `20261204-2149Z` (post-reboot diagnostic) | 768 bytes | Yes | Direct read; the saved response was parsed offline. |
+| `20261204-220044Z-5e0998` | 768 bytes | Yes | Success. |
+| `20261206-125551Z-f4965c` | 768 bytes | Yes | Success. |
+| `20261206-130108Z-18a29c` | 768 bytes | No exact frame in the independent capture | Error: the independent monitor missed the complete response, although the WPS adapter saved it. |
+| `20261206-132503Z-263827` | 768 bytes | Yes | Success. |
+
+The diagnostic's copied files in `dist/runs/20261204-fw06003-verified/` duplicate the post-reboot response and are **not** counted again. This table counts complete received payloads, including two sessions where later processing failed; it is not a success rate for the EXE. Other WPS sessions were incomplete or encountered adapter access errors. The newer raw files and PCAPs remain in ignored local `dist/` directories and are **not part of this repository's published evidence**. Consequently, a reader can independently verify the two `.05.028` reads with the files here, but cannot independently verify this later session count from this checkout.
